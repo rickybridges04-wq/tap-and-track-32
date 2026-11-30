@@ -1,7 +1,7 @@
 import { Link, useRouterState, Navigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Activity, FolderKanban, Settings, Zap, Bot, ShieldCheck, History, Sparkles, FlaskConical, Route as RouteIcon, Users, BookUser, Crown, LogOut, BarChart3, Loader2, Smartphone, Upload, Globe, Bell, Database, Inbox, Bug as BugIcon, GitBranch } from "lucide-react";
+import { Activity, FolderKanban, Settings, Zap, Bot, ShieldCheck, History, Sparkles, FlaskConical, Route as RouteIcon, Users, BookUser, Crown, LogOut, BarChart3, Menu, ArrowLeft, Home, Loader2, Smartphone, Upload, Globe, Bell, Database, Inbox, Bug as BugIcon, GitBranch } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { RunAgentDialog } from "@/components/RunAgentDialog";
@@ -11,6 +11,7 @@ import { LovableBadge } from "@/components/LovableBadge";
 
 import { useSubscription } from "@/lib/subscription";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 type NavItem = { to: string; label: string; icon: typeof Activity; badge?: boolean; ownerOnly?: boolean };
 
@@ -44,6 +45,50 @@ function sectionLabel(path: string): string {
   return match?.label ?? "Workspace";
 }
 
+
+// Shared by the desktop sidebar and the phone menu (phones had no navigation at all: the
+// sidebar is hidden below md, 2026-11-30).
+function NavLinks({ items, path, pending, onNavigate }: { items: NavItem[]; path: string; pending: number; onNavigate?: () => void }) {
+  return (
+    <nav className="flex flex-col gap-1 px-3 py-2">
+          {items.map((n) => {
+            const active =
+              n.to === "/"
+                ? path === "/"
+                : n.to === "/agents"
+                  ? path === "/agents" || (path.startsWith("/agents/") && !path.startsWith("/agents/approvals") && !path.startsWith("/agents/history"))
+                  : path === n.to || path.startsWith(n.to + "/");
+            return (
+              <Link
+                key={n.to}
+                to={n.to as never}
+                onClick={onNavigate}
+                className={cn(
+                  "group relative flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-all",
+                  active
+                    ? "bg-gradient-to-r from-[color:var(--neon)]/15 to-[color:var(--neon-2)]/15 text-foreground ring-neon"
+                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-foreground",
+                )}
+              >
+                <span className="flex items-center gap-2.5">
+                  <n.icon className={cn("h-4 w-4 transition-transform group-hover:scale-110", active && "text-[color:var(--neon)]")} />
+                  {n.label}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="beta-pill scale-75 origin-right opacity-70">β</span>
+                  {n.badge && pending > 0 && (
+                    <span className="rounded-full bg-accent/30 px-1.5 text-xs font-semibold text-accent-foreground ring-1 ring-accent/50">
+                      {pending}
+                    </span>
+                  )}
+                </span>
+              </Link>
+            );
+          })}
+    </nav>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   useAgentsVersion();
@@ -52,6 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const section = sectionLabel(path);
   const { user, loading: authLoading, signOut } = useAuth();
   const { isOwner, active, runsRemaining, email } = useSubscription();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -93,41 +139,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <nav className="flex flex-col gap-1 px-3 py-2">
-          {visibleNav.map((n) => {
-            const active =
-              n.to === "/"
-                ? path === "/"
-                : n.to === "/agents"
-                  ? path === "/agents" || (path.startsWith("/agents/") && !path.startsWith("/agents/approvals") && !path.startsWith("/agents/history"))
-                  : path === n.to || path.startsWith(n.to + "/");
-            return (
-              <Link
-                key={n.to}
-                to={n.to as never}
-                className={cn(
-                  "group relative flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-all",
-                  active
-                    ? "bg-gradient-to-r from-[color:var(--neon)]/15 to-[color:var(--neon-2)]/15 text-foreground ring-neon"
-                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-foreground",
-                )}
-              >
-                <span className="flex items-center gap-2.5">
-                  <n.icon className={cn("h-4 w-4 transition-transform group-hover:scale-110", active && "text-[color:var(--neon)]")} />
-                  {n.label}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="beta-pill scale-75 origin-right opacity-70">β</span>
-                  {n.badge && pending > 0 && (
-                    <span className="rounded-full bg-accent/30 px-1.5 text-xs font-semibold text-accent-foreground ring-1 ring-accent/50">
-                      {pending}
-                    </span>
-                  )}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
+        <NavLinks items={visibleNav} path={path} pending={pending} />
 
         <div className="mt-auto space-y-3 px-3 pb-4">
           <RunAgentDialog />
@@ -170,15 +182,47 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Sticky beta header for every page/section */}
         <div className="sticky top-0 z-10 border-b border-border/60 glass">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-2 w-2 rounded-full bg-[color:var(--neon)] pulse-dot" />
+            <div className="flex items-center gap-2 min-w-0">
+              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                <SheetTrigger asChild>
+                  <button aria-label="Open menu" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/60 hover:bg-accent md:hidden">
+                    <Menu className="h-5 w-5" />
+                  </button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-72 overflow-y-auto p-0">
+                  <SheetHeader className="px-5 pt-5 text-left">
+                    <SheetTitle className="gradient-text">Walkthrough Wizard</SheetTitle>
+                  </SheetHeader>
+                  <NavLinks items={visibleNav} path={path} pending={pending} onNavigate={() => setMenuOpen(false)} />
+                  <div className="px-3 pb-6 pt-2">
+                    <button onClick={() => { setMenuOpen(false); signOut(); }} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent/50">
+                      <LogOut className="h-4 w-4" /> Sign out
+                    </button>
+                  </div>
+                </SheetContent>
+              </Sheet>
+              {path !== "/" && (
+                <button
+                  aria-label="Go back"
+                  onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign("/"))}
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/60 hover:bg-accent"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </button>
+              )}
+              {path !== "/" && (
+                <Link to="/" aria-label="Home" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/60 hover:bg-accent">
+                  <Home className="h-5 w-5" />
+                </Link>
+              )}
+              <div className="hidden h-2 w-2 shrink-0 rounded-full bg-[color:var(--neon)] pulse-dot sm:flex" />
               <div className="min-w-0">
                 <div className="truncate text-xs uppercase tracking-[0.18em] text-muted-foreground">Walkthrough Wizard QAOS</div>
                 <div className="truncate text-sm font-semibold">{section}</div>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="beta-pill">Beta · {section}</span>
+              <span className="beta-pill hidden sm:inline-flex">Beta · {section}</span>
             </div>
           </div>
         </div>
