@@ -31,14 +31,14 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     try {
       // 1. Stored evidence files under this user's prefix.
       const { data: files } = await supabaseAdmin.storage
-        .from("qa-evidence")
+        .from("walkthrough-wizard-qa-evidence")
         .list(userId, { limit: 1000 });
       if (files?.length) {
         const paths: string[] = [];
         for (const entry of files) {
           // Evidence is stored as <user_id>/<run_id>/<job_id>.png
           const { data: inner } = await supabaseAdmin.storage
-            .from("qa-evidence")
+            .from("walkthrough-wizard-qa-evidence")
             .list(`${userId}/${entry.name}`, { limit: 1000 });
           if (inner?.length) {
             for (const f of inner) paths.push(`${userId}/${entry.name}/${f.name}`);
@@ -46,7 +46,7 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
             paths.push(`${userId}/${entry.name}`);
           }
         }
-        if (paths.length) await supabaseAdmin.storage.from("qa-evidence").remove(paths);
+        if (paths.length) await supabaseAdmin.storage.from("walkthrough-wizard-qa-evidence").remove(paths);
       }
 
       // 2. Rows with no cascade path.

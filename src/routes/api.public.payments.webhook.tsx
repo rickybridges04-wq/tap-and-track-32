@@ -5,7 +5,7 @@ import { type StripeEnv, verifyWebhook } from "@/lib/stripe.server";
 let _admin: any = null;
 function admin(): any {
   if (!_admin) {
-    _admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+    _admin = createClient(import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { db: { schema: "app_walkthrough_wizard" } }) /* BAE Cloud (CLOUD-MOVE-01) */;
   }
   return _admin;
 }

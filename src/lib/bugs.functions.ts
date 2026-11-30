@@ -114,7 +114,7 @@ export const getBug = createServerFn({ method: "GET" })
     let screenshotUrl: string | null = null;
     if (bug.screenshot_path) {
       const { data: signed } = await supabase.storage
-        .from("qa-evidence")
+        .from("walkthrough-wizard-qa-evidence")
         .createSignedUrl(bug.screenshot_path, 60 * 30);
       screenshotUrl = signed?.signedUrl ?? null;
     }

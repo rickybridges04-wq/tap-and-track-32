@@ -356,7 +356,7 @@ export const getAutomatedRun = createServerFn({ method: "GET" })
     for (const r of results) {
       if (!r.screenshot_path) continue;
       const { data: url } = await supabase.storage
-        .from("qa-evidence")
+        .from("walkthrough-wizard-qa-evidence")
         .createSignedUrl(r.screenshot_path, 60 * 30);
       if (url?.signedUrl) signed[r.id] = url.signedUrl;
     }

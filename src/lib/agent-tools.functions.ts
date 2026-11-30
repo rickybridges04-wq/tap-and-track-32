@@ -94,18 +94,17 @@ export const sendEmail = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<ToolResult> => {
     const denied = await guard(context.userId, true);
     if (denied) return denied;
-    const lovableKey = process.env.LOVABLE_API_KEY;
+    // Direct Resend API (moved off Lovable's connector gateway, CLOUD-MOVE-01).
     const resendKey = process.env.RESEND_API_KEY;
-    if (!lovableKey || !resendKey) {
+    if (!resendKey) {
       return { ok: false, message: "RESEND_API_KEY not configured — connect Resend to enable real email." };
     }
     try {
-      const res = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
+      const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${lovableKey}`,
-          "X-Connection-Api-Key": resendKey,
+          Authorization: `Bearer ${resendKey}`,
         },
         body: JSON.stringify({ from: data.from, to: [data.to], subject: data.subject, html: data.html }),
       });

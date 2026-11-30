@@ -124,7 +124,7 @@ export async function analyseFailure(opts: {
     return { kind: "existing" };
   }
 
-  const apiKey = process.env["LOVABLE_API_KEY"];
+  const apiKey = (process.env["AI_GATEWAY_API_KEY"] ?? process.env["LOVABLE_API_KEY"]) /* BAE AI Gateway (CLOUD-MOVE-01) */;
   if (!apiKey) {
     return { kind: "skipped", warning: "failure analysis skipped: AI is not configured for this project." };
   }

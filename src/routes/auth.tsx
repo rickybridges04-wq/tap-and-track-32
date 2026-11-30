@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate, Link, useSearch } from "@tanstack/react-r
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/useAuth";
 import { Zap, Loader2, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -78,10 +77,12 @@ function AuthPage() {
   async function google() {
     setBusy(true);
     try {
-      const res = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+      // Supabase Auth on BAE Cloud (moved off Lovable Cloud auth, CLOUD-MOVE-01).
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin },
       });
-      if (res.error) toast.error(res.error.message ?? "Google sign-in failed");
+      if (error) toast.error(error.message ?? "Google sign-in failed");
     } finally {
       setBusy(false);
     }

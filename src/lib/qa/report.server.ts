@@ -330,7 +330,7 @@ export function checkSummaryNumbers(text: string, r: Report): string | null {
 export async function executiveSummary(
   r: Report,
 ): Promise<{ summary: string | null; warning: string | null }> {
-  const key = process.env["LOVABLE_API_KEY"];
+  const key = (process.env["AI_GATEWAY_API_KEY"] ?? process.env["LOVABLE_API_KEY"]) /* BAE AI Gateway (CLOUD-MOVE-01) */;
   if (!key) return { summary: null, warning: "No AI key configured, summary skipped." };
 
   const facts = {

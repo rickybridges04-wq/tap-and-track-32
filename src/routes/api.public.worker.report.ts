@@ -178,7 +178,7 @@ export const Route = createFileRoute("/api/public/worker/report")({
           }
           const path = `${job.user_id}/${job.run_id}/${job.id}.png`;
           const { error: upErr } = await supabaseAdmin.storage
-            .from("qa-evidence")
+            .from("walkthrough-wizard-qa-evidence")
             .upload(path, bytes, { contentType: "image/png", upsert: true });
           if (upErr) console.error("evidence upload failed:", upErr.message);
           else screenshotPath = path;

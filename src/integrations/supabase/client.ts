@@ -44,7 +44,9 @@ function createSupabaseClient() {
     throw new Error(message);
   }
 
-  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  const client = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    // BAE Cloud: this app's tables live in schema app_walkthrough_wizard (CLOUD-MOVE-01)
+    db: { schema: 'app_walkthrough_wizard' as 'public' },
     global: {
       fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
     },
@@ -54,6 +56,17 @@ function createSupabaseClient() {
       autoRefreshToken: true,
     }
   });
+  // BAE Cloud shares one login list across apps, so there is no auth.users trigger: create this user's
+  // app rows (profile/role) after sign-in via ensure_account() (CLOUD-MOVE-01).
+  if (typeof window !== 'undefined') {
+    client.auth.onAuthStateChange((event, session) => {
+      if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+        // deferred: supabase-js must not be called inside this callback
+        setTimeout(() => void (client.rpc as any)('ensure_account').then(() => undefined, () => undefined), 0);
+      }
+    });
+  }
+  return client;
 }
 
 let _supabase: ReturnType<typeof createSupabaseClient> | undefined;
