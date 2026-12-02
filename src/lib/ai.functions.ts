@@ -75,7 +75,8 @@ export const planAgentTask = createServerFn({ method: "POST" })
       } else {
         const key = process.env.AI_GATEWAY_API_KEY;
         if (!key) throw new Error("AI_GATEWAY_API_KEY is not configured");
-        const gateway = createLovableAiGatewayProvider(key);
+        const { safeCustomerTag } = await import("@/lib/ai-customer.server");
+        const gateway = createLovableAiGatewayProvider(key, await safeCustomerTag(context.userId));
         model = gateway(data.model ?? "google/gemini-3-flash-preview");
         providerLabel = "Lovable AI";
       }
@@ -116,6 +117,7 @@ ${data.task.context ? `\nContext:\n${data.task.context}` : ""}`;
       return output;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      if (message.includes("AI limit")) return { planError: message } as const;
       return {
         agentSummary: `Agent ${data.agentType} could not reach ${providerLabel}.`,
         plan: [],
@@ -174,7 +176,8 @@ export const analyzeFixRootCauses = createServerFn({ method: "POST" })
     if ((owned.count ?? 0) !== new Set(ids).size) throw new Error("Findings not found");
     const key = process.env.AI_GATEWAY_API_KEY;
     if (!key) throw new Error("AI_GATEWAY_API_KEY is not configured");
-    const gateway = createLovableAiGatewayProvider(key);
+    const { safeCustomerTag } = await import("@/lib/ai-customer.server");
+    const gateway = createLovableAiGatewayProvider(key, await safeCustomerTag(context.userId));
     const model = gateway("openai/gpt-5.5");
 
     const system = `You are a senior engineer triaging QA findings for a web app.
@@ -204,6 +207,7 @@ Order clusters by severity (critical > high > medium > low), then by number of f
       return output;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      if (message.includes("AI limit")) return { planError: message } as const;
       throw new Error(`Root-cause analysis failed: ${message}`);
     }
   });

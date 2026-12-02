@@ -259,8 +259,9 @@ export function useStartAgentRun() {
       } catch (e) {
         const msg = (e as Error).message;
         if (msg.includes("PLAN:")) {
-          toast.error("Free runs used up", {
-            description: "Upgrade to a paid plan for unlimited agent tasks.",
+          const aiLimit = msg.includes("AI limit");
+          toast.error(aiLimit ? "AI limit reached" : "Free runs used up", {
+            description: aiLimit ? msg.replace("PLAN:", "").trim() : "Upgrade to a paid plan for unlimited agent tasks.",
             action: { label: "Upgrade", onClick: () => window.location.assign("/upgrade") },
           });
           throw e;

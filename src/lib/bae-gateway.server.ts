@@ -95,7 +95,7 @@ export async function baeGatewayFetch(payload: Record<string, unknown>): Promise
     return await baeGatewayImage(key, prompt);
   }
   const body: Record<string, unknown> = { agent_slug: BAE_AGENT_SLUG };
-  for (const k of ["messages", "tools", "tool_choice", "response_format", "stream"]) {
+  for (const k of ["messages", "tools", "tool_choice", "response_format", "stream", "end_user_id", "end_user_plan"]) {
     if (payload[k] !== undefined) body[k] = payload[k];
   }
   return await fetch(`${BAE_GATEWAY_BASE}/v1-complete`, {

@@ -18,7 +18,9 @@ export const callAiProxy = createServerFn({ method: "POST" })
       throw err;
     }
     const { gatewayComplete } = await import("@/lib/ai-proxy.server");
-    const { status, body } = await gatewayComplete(data);
+    const { safeCustomerTag, isUserLimitBody, AI_LIMIT_MESSAGE } = await import("@/lib/ai-customer.server");
+    const { status, body } = await gatewayComplete(data, await safeCustomerTag(context.userId));
+    if (isUserLimitBody(status, body)) return { status, body: { error: AI_LIMIT_MESSAGE } };
     return { status, body };
   });
 

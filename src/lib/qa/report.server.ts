@@ -275,7 +275,7 @@ export async function buildReport(
   };
 
   if (opts.withSummary) {
-    const { summary, warning } = await executiveSummary(report);
+    const { summary, warning } = await executiveSummary(report, run.user_id as string);
     report.summary = summary;
     report.summary_warning = warning;
   }
@@ -329,6 +329,7 @@ export function checkSummaryNumbers(text: string, r: Report): string | null {
 
 export async function executiveSummary(
   r: Report,
+  userId?: string,
 ): Promise<{ summary: string | null; warning: string | null }> {
   const key = (process.env["AI_GATEWAY_API_KEY"] ?? process.env["LOVABLE_API_KEY"]) /* BAE AI Gateway (CLOUD-MOVE-01) */;
   if (!key) return { summary: null, warning: "No AI key configured, summary skipped." };
@@ -351,7 +352,8 @@ export async function executiveSummary(
     median_ttfb_ms: r.performance.median_ttfb_ms,
   };
 
-  const gateway = createLovableAiGatewayProvider(key);
+  const { safeCustomerTag } = await import("@/lib/ai-customer.server");
+  const gateway = createLovableAiGatewayProvider(key, await safeCustomerTag(userId));
   try {
     const { text } = await generateText({
       model: gateway(MODEL),

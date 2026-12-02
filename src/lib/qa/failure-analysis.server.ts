@@ -72,8 +72,9 @@ function buildPrompt(e: FailureEvidence): string {
 
 type AnalysisResult = z.infer<typeof Analysis>;
 
-async function callAi(evidence: FailureEvidence, apiKey: string): Promise<AnalysisResult> {
-  const gateway = createLovableAiGatewayProvider(apiKey);
+async function callAi(evidence: FailureEvidence, apiKey: string, userId: string): Promise<AnalysisResult> {
+  const { safeCustomerTag } = await import("@/lib/ai-customer.server");
+  const gateway = createLovableAiGatewayProvider(apiKey, await safeCustomerTag(userId));
   const { output } = await generateText({
     model: gateway(MODEL),
     system: SYSTEM,
@@ -133,7 +134,7 @@ export async function analyseFailure(opts: {
   let lastError = "";
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      analysis = await callAi(evidence, apiKey);
+      analysis = await callAi(evidence, apiKey, userId);
       break;
     } catch (err) {
       lastError =

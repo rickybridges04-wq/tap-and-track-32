@@ -156,7 +156,7 @@ export async function advanceRun(runId: string): Promise<boolean> {
             latencyMs: p.latency_ms,
             truncated: p.truncated,
           },
-        }).catch((err: unknown) => ({ ok: false as const, error: String(err), summary: "", findings: [] })),
+        }, userId).catch((err: unknown) => ({ ok: false as const, error: String(err), summary: "", findings: [] })),
       );
       const rows = [];
       for (let i = 0; i < results.length; i++) {

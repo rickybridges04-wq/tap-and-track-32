@@ -45,8 +45,11 @@ async function post(path: string, payload: unknown): Promise<GatewayResult> {
 }
 
 /** POST /v1-complete — text completion through the gateway. */
-export function gatewayComplete(payload: { agent_slug: string; input: string }) {
-  return post("v1-complete", payload);
+export function gatewayComplete(
+  payload: { agent_slug: string; input: string },
+  tag?: { userId: string; plan: string } | null,
+) {
+  return post("v1-complete", tag ? { ...payload, end_user_id: tag.userId, end_user_plan: tag.plan } : payload);
 }
 
 /** POST /v1-credits — ensure | balance | purchase. */

@@ -370,8 +370,9 @@ function FixesBubble({ findings, onClose }: { findings: QaFindingRow[]; onClose:
         },
       });
       if ("planError" in result) {
-        toast.error("Free runs used up", {
-          description: "Upgrade to a paid plan to keep analyzing.",
+        const aiLimit = result.planError.includes("AI limit");
+        toast.error(aiLimit ? "AI limit reached" : "Free runs used up", {
+          description: aiLimit ? result.planError.replace("PLAN:", "").trim() : "Upgrade to a paid plan to keep analyzing.",
           action: { label: "Upgrade", onClick: () => window.location.assign("/upgrade") },
         });
         return;
