@@ -3,7 +3,11 @@
 // Worker runtime, so we use Firecrawl's HTTP API for real page fetches.
 import { z } from "zod";
 
-const FIRECRAWL_BASE = "https://api.firecrawl.dev/v1";
+// Firecrawl v1 (/v1/*) returns HTTP 410 from Dec 10, 2026 15:00 UTC; v2 is the supported API.
+// v2 differences handled here: /map returns links as objects ({ url, title, description }),
+// /scrape caches pages for 2 days by default (maxAge: 0 keeps QA runs on live pages),
+// and metadata.title can be a string or an array of strings.
+const FIRECRAWL_BASE = "https://api.firecrawl.dev/v2";
 
 function firecrawlKey(): string {
   const k = process.env.FIRECRAWL_API_KEY;
@@ -31,8 +35,11 @@ export async function mapSite(input: z.input<typeof MapInput>) {
         const text = await res.text().catch(() => "");
         return { ok: false as const, error: `Firecrawl map ${res.status}: ${text.slice(0, 200)}` };
       }
-      const json = (await res.json()) as { links?: string[] };
-      const links = (json.links ?? []).slice(0, data.limit);
+      const json = (await res.json()) as { links?: Array<string | { url?: string }> };
+      const links = (json.links ?? [])
+        .map((l) => (typeof l === "string" ? l : l?.url))
+        .filter((u): u is string => typeof u === "string" && u.length > 0)
+        .slice(0, data.limit);
       return { ok: true as const, links };
     } catch (err) {
       return { ok: false as const, error: err instanceof Error ? err.message : String(err) };
@@ -58,7 +65,7 @@ export async function scrapePage(input: z.input<typeof ScrapeInput>) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${firecrawlKey()}`,
         },
-        body: JSON.stringify({ url: data.url, formats }),
+        body: JSON.stringify({ url: data.url, formats, maxAge: 0 }),
       });
       const latencyMs = Date.now() - startedAt;
       if (!res.ok) {
@@ -70,7 +77,7 @@ export async function scrapePage(input: z.input<typeof ScrapeInput>) {
           markdown?: string;
           links?: string[];
           screenshot?: string;
-          metadata?: { title?: string; statusCode?: number };
+          metadata?: { title?: string | string[]; statusCode?: number };
         };
       };
       const d = json.data ?? {};
@@ -82,7 +89,7 @@ export async function scrapePage(input: z.input<typeof ScrapeInput>) {
         ok: true as const,
         page: {
           url: data.url,
-          title: d.metadata?.title,
+          title: Array.isArray(d.metadata?.title) ? d.metadata?.title[0] : d.metadata?.title,
           status: d.metadata?.statusCode,
           links: (d.links ?? []).slice(0, 50),
           markdownPreview: markdown.slice(0, MARKDOWN_LIMIT),
