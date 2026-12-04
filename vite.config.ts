@@ -6,10 +6,26 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// BAE Cloud (CLOUD-MOVE-01). Pinned here, not only in .env: Lovable's sync rewrites .env back to its own
+// Lovable Cloud project (it did on 2026-12-02), which silently moved sign-in off BAE Cloud.
+const BAE_CLOUD_URL = "https://kkqzxtmmbypjnvasxtoi.supabase.co";
+const BAE_CLOUD_PUBLISHABLE_KEY = "sb_publishable_PZQiYz2sz19VST71ijLauw_rfdeZOVh";
+const BAE_CLOUD_PROJECT_ID = "kkqzxtmmbypjnvasxtoi";
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+  },
+  vite: {
+    define: {
+      "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(BAE_CLOUD_URL),
+      "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(BAE_CLOUD_PUBLISHABLE_KEY),
+      "import.meta.env.VITE_SUPABASE_PROJECT_ID": JSON.stringify(BAE_CLOUD_PROJECT_ID),
+      "process.env.SUPABASE_URL": JSON.stringify(BAE_CLOUD_URL),
+      "process.env.SUPABASE_PUBLISHABLE_KEY": JSON.stringify(BAE_CLOUD_PUBLISHABLE_KEY),
+      "process.env.SUPABASE_PROJECT_ID": JSON.stringify(BAE_CLOUD_PROJECT_ID),
+    },
   },
 });
